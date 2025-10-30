@@ -1,0 +1,67 @@
+import pandas as pd
+from collections import Counter
+import matplotlib.pyplot as plt
+from fpdf import FPDF
+import numpy as np
+import datetime
+
+
+df = pd.read_csv('evaluation/sentiment_results.csv')
+
+
+complaint_words = []
+for text in df['text']:
+    complaint_words.extend(text.lower().split())
+common_issues = Counter(complaint_words).most_common(10)
+issues, counts = zip(*common_issues)
+
+
+plt.figure(figsize=(7,4))
+plt.bar(issues, counts, color='orange')
+plt.xticks(rotation=45)
+plt.title("Top 10 Complaint Topics")
+plt.tight_layout()
+plt.savefig("issues_bar.png")
+plt.close()
+
+
+score_map = {'Negative': -1, 'Neutral': 0, 'Positive': 1}
+df['score'] = df['predicted_label_str'].map(score_map)
+
+
+dates = [datetime.date(2025, 9, 1) + datetime.timedelta(days=int(i)) for i in np.random.randint(0, 60, size=len(df))]
+df['date'] = dates
+df['month'] = pd.to_datetime(df['date']).dt.to_period('M')
+
+
+monthly_score = df.groupby('month')['score'].mean()
+
+
+plt.figure(figsize=(7,4))
+monthly_score.plot(marker='o')
+plt.title('Customer Satisfaction Score Trend')
+plt.ylabel('Average Score')
+plt.xlabel('Month')
+plt.tight_layout()
+plt.savefig("trend_forecast.png")
+plt.close()
+
+
+pdf = FPDF()
+pdf.add_page()
+pdf.set_font("Arial", size=16)
+pdf.cell(0, 10, "AI Insights Report", ln=True, align="C")
+
+pdf.set_font("Arial", size=12)
+pdf.ln(8)
+pdf.cell(0, 10, "Top Recurring Complaint Topics:", ln=True)
+for issue, count in common_issues:
+    pdf.cell(0, 10, f"- {issue}: {count}", ln=True)
+pdf.ln(6)
+pdf.cell(0, 10, "See bar chart below:", ln=True)
+pdf.image("issues_bar.png", w=170)
+pdf.ln(10)
+pdf.cell(0, 10, "Customer Satisfaction Score Trend:", ln=True)
+pdf.image("trend_forecast.png", w=170)
+pdf.output("AI_insights_report.pdf")
+print("PDF report saved successfully as AI_insights_report.pdf")

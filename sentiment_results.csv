@@ -1,0 +1,18 @@
+import pandas as pd
+import numpy as np
+
+
+label_map_rev = {0: "Negative", 1: "Neutral", 2: "Positive"}
+
+
+results_df = pd.DataFrame({
+    "text": test_texts,
+    "true_label": true_labels,
+    "predicted_label": predicted_labels,
+    "true_label_str": [label_map_rev[label] for label in true_labels],
+    "predicted_label_str": [label_map_rev[label] for label in predicted_labels]
+})
+
+
+results_df.to_csv("sentiment_results.csv", index=False)
+print("Saved sentiment_results.csv with test predictions")
